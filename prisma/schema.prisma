@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String?
+  email         String   @unique
+  password_hash String
+  role          String   @default("ADMIN")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Session {
+  id             String          @id @default(cuid())
+  title          String
+  turf_name      String
+  turf_location  String
+  session_date   DateTime
+  start_time     String
+  end_time       String?
+  total_cost     Float
+  status         String          @default("Upcoming") // Upcoming, Active, Completed, Archived
+  notes          String?
+  created_by     String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  sessionPlayers SessionPlayer[]
+}
+
+model Player {
+  id             String          @id @default(cuid())
+  name           String
+  phone          String?
+  department     String?
+  notes          String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  sessionPlayers SessionPlayer[]
+}
+
+model SessionPlayer {
+  id             String    @id @default(cuid())
+  session_id     String
+  player_id      String
+  share_amount   Float
+  paid_amount    Float     @default(0)
+  due_amount     Float
+  payment_status String    @default("Unpaid") // Unpaid, Partial, Paid
+  payment_date   DateTime?
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  session Session @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  player  Player  @relation(fields: [player_id], references: [id], onDelete: Cascade)
+
+  @@unique([session_id, player_id]) // Prevent duplicate player in same session
+}
